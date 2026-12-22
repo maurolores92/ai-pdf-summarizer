@@ -1,0 +1,70 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: var(--font-hanken), system-ui, sans-serif;
+  --font-serif: var(--font-literata), Georgia, serif;
+
+  /* Desk, paper, ballpoint pen and highlighter. */
+  --color-desk: light-dark(#e8ebef, #14171c);
+  --color-sheet: light-dark(#ffffff, #1e2229);
+  --color-ink: light-dark(#15181e, #e9ebee);
+  --color-muted: light-dark(#545c69, #a3abb8);
+  --color-rule: light-dark(#cbd1d9, #363d48);
+  --color-pen: light-dark(#1d3fbb, #a3b6ff);
+  --color-on-pen: light-dark(#ffffff, #10183a);
+  --color-marker: #ffe45c;
+  --color-on-marker: #15181e;
+  --color-danger: light-dark(#a8261c, #ff9d92);
+
+  --animate-mark: mark 900ms ease-out;
+
+  @keyframes mark {
+    from {
+      box-shadow: 0 0 0 6px var(--color-marker);
+    }
+    to {
+      box-shadow: 0 0 0 0 transparent;
+    }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: light dark;
+  }
+
+  body {
+    @apply bg-desk font-sans text-ink antialiased;
+  }
+
+  ::selection {
+    @apply bg-marker text-on-marker;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-pen;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 1ms !important;
+      transition-duration: 1ms !important;
+    }
+  }
+}
+
+/* Starts below the top of the line box so it never covers the descenders above it. */
+@utility highlight {
+  color: var(--color-on-marker);
+  background: linear-gradient(
+    transparent 26%,
+    var(--color-marker) 26% 90%,
+    transparent 90%
+  );
+}

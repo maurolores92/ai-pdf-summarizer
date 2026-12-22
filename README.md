@@ -1,95 +1,109 @@
-# AI PDF Summarizer
+# PDF Summarizer
 
-Herramienta impulsada por IA para analizar archivos PDF y generar resúmenes automáticos de forma rápida y sencilla.
+Resume un PDF con IA, pregúntale lo que quieras y **comprueba cada respuesta en su página de origen**.
 
-La aplicación permite subir documentos PDF y obtener un resumen inteligente del contenido utilizando IA, facilitando la lectura y comprensión de documentos largos.
+![Pantalla de inicio de PDF Summarizer](docs/landing.png)
 
----
+[![CI](https://github.com/maurolores92/ai-pdf-summarizer/actions/workflows/ci.yml/badge.svg)](https://github.com/maurolores92/ai-pdf-summarizer/actions/workflows/ci.yml)
 
-## ✨ Características
+## Qué hace
 
-- 🤖 Resumen automático de PDFs con IA
-- 📄 Carga de archivos PDF
-- 🧠 Análisis inteligente del contenido
-- ⚡ Generación rápida de resúmenes
-- 📱 Interfaz moderna y responsive
-- 🔗 Integración con Grok API
-- 📋 Copia rápida del resumen generado
-- 🎯 Optimizado para documentos extensos
+- **Tres formatos de resumen:** breve, puntos clave o detallado por secciones.
+- **Citas verificables:** cada afirmación enlaza a su página, que se abre junto al texto.
+- **Preguntas sobre el documento:** busca los fragmentos relevantes en todo el PDF y responde con citas.
+- **Respuestas en streaming**, que puedes detener en cualquier momento.
+- **Exportación:** copia el resumen o descárgalo en Markdown.
+- **Documento de ejemplo** para probar la aplicación sin subir nada.
+- Diseño adaptable, modo oscuro según el sistema y navegación por teclado.
 
----
+## Stack
 
-## 🛠️ Tecnologías utilizadas
+| Área           | Tecnología                                      |
+| -------------- | ----------------------------------------------- |
+| Framework      | Next.js 16 (App Router), React 19, TypeScript 6 |
+| Estilos        | Tailwind CSS 4                                  |
+| IA             | AI SDK 7 con Groq (`openai/gpt-oss-120b`)       |
+| Lectura de PDF | PDF.js 6, en el navegador                       |
+| Validación     | Zod 4                                           |
+| Calidad        | Vitest 5, ESLint 10, Prettier, GitHub Actions   |
 
-- React
-- TypeScript
-- TailwindCSS
-- Axios
-- PDF.js
-- Grok API
+## Empezar
 
----
-
-## 🚀 Instalación
-
-### Clonar el repositorio
+Necesitas Node.js 22.13 o superior y una [clave gratuita de Groq](https://console.groq.com/keys).
 
 ```bash
 git clone https://github.com/maurolores92/ai-pdf-summarizer.git
-```
-
-### Instalar dependencias
-
-```bash
+cd ai-pdf-summarizer
 npm install
+cp .env.example .env.local
 ```
 
----
-
-## ⚙️ Variables de entorno
-
-Crear un archivo `.env` en la raíz del proyecto:
-
-```env
-VITE_GROK_API_KEY=your_grok_api_key
-```
-
----
-
-## ▶️ Ejecutar el proyecto
+Añade tu clave a `.env.local` y arranca la aplicación:
 
 ```bash
 npm run dev
 ```
 
----
+Estará disponible en <http://localhost:3000>.
 
-## 🧠 Cómo funciona
+| Variable       | Obligatoria | Descripción                                              |
+| -------------- | ----------- | -------------------------------------------------------- |
+| `GROQ_API_KEY` | Sí          | Clave de la API de Groq. Solo se usa en el servidor.     |
+| `GROQ_MODEL`   | No          | Modelo que se usará. Por defecto, `openai/gpt-oss-120b`. |
 
-1. El usuario sube un archivo PDF
-2. La aplicación extrae el contenido del documento
-3. La IA analiza el texto
-4. Se genera un resumen automático del contenido
+## Cómo funciona
 
----
+```mermaid
+flowchart LR
+  PDF -->|PDF.js en el navegador| Texto[Texto por página]
+  Texto -->|Extracto de todas las páginas| Resumen["/api/summary"]
+  Texto -->|Fragmentos relevantes, BM25| Chat["/api/chat"]
+  Resumen --> Groq
+  Chat --> Groq
+  Groq -->|Streaming con citas| UI[Resumen y respuestas]
+  UI -->|Clic en una cita| Visor[Página del PDF]
+```
 
-## 📌 Mejoras futuras
+### Decisiones técnicas
 
-- Resúmenes por secciones
-- Exportación de resúmenes
-- Soporte multiidioma
-- Preguntas sobre el documento
-- Historial de documentos analizados
-- Generación de puntos clave automáticos
+- **El archivo no sale del navegador.** PDF.js extrae el texto en el cliente y al servidor solo viaja el texto necesario, que se envía a Groq.
+- **Los documentos largos no se cortan por el final.** El límite de texto se reparte entre todas las páginas, y la interfaz avisa cuando el resumen es parcial.
+- **Las preguntas no dependen de ese límite.** Un índice BM25 en memoria elige los fragmentos relevantes de todo el documento, sin base de datos vectorial ni _embeddings_.
+- **La salida del modelo no es de confianza.** Solo las citas a páginas existentes son interactivas; se descartan los demás enlaces y las imágenes.
 
----
+### Estructura
 
-## 👨‍💻 Autor
+```text
+src/
+├── app/          Rutas, estilos globales y endpoints de la API
+├── components/   Componentes compartidos
+├── features/     Funcionalidades: document, summary, chat, workspace y landing
+├── lib/          Lógica pura y esquemas compartidos entre cliente y servidor
+└── server/       Prompts, streaming y errores del proveedor
+```
 
-Desarrollado por Mauricio Lores
+## Scripts
 
----
+| Comando             | Acción                            |
+| ------------------- | --------------------------------- |
+| `npm run dev`       | Inicia el servidor de desarrollo  |
+| `npm run build`     | Genera la versión de producción   |
+| `npm test`          | Ejecuta los tests                 |
+| `npm run lint`      | Analiza el código con ESLint      |
+| `npm run typecheck` | Comprueba los tipos               |
+| `npm run format`    | Da formato al código con Prettier |
 
-## 📄 Licencia
+## Limitaciones
 
-Este proyecto está licenciado bajo la licencia MIT.
+- Los PDF escaneados necesitan pasar antes por un OCR.
+- El tamaño máximo es de 30 MB por archivo.
+- La API no limita las peticiones por usuario. Añade ese control antes de publicarla con tu propia clave.
+- Las citas las genera el modelo: ayudan a verificar, pero no garantizan que la respuesta sea correcta.
+
+## Autor
+
+**Mauricio Lores** · [GitHub](https://github.com/maurolores92) · [LinkedIn](https://www.linkedin.com/in/mauriciolores/)
+
+## Licencia
+
+[MIT](LICENSE)
