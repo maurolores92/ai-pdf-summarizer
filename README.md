@@ -97,7 +97,7 @@ src/
 
 - Los PDF escaneados necesitan pasar antes por un OCR.
 - El tamaño máximo es de 30 MB por archivo.
-- La API no limita las peticiones por usuario. Añade ese control antes de publicarla con tu propia clave.
+- El límite de uso por visitante se guarda en la memoria de cada instancia del servidor: frena el abuso ocasional, pero no es una cuota estricta.
 - Las citas las genera el modelo: ayudan a verificar, pero no garantizan que la respuesta sea correcta.
 
 ## Autor

@@ -7,9 +7,13 @@ import {
 } from 'ai';
 import type { z } from 'zod';
 import { toUserMessage } from './errors';
+import { createRateLimiter, getVisitorKey, tooManyRequests } from './rate-limit';
 
 const DEFAULT_MODEL = 'openai/gpt-oss-120b';
 const MAX_OUTPUT_TOKENS = 2_000;
+
+/** Covers both summaries and questions. */
+const checkRateLimit = createRateLimiter({ limit: 15, windowMs: 10 * 60_000 });
 
 type AnswerOptions = {
   instructions: string;
@@ -31,6 +35,9 @@ export async function handleAnswerRequest<Schema extends z.ZodType>(
   if (!process.env.GROQ_API_KEY) {
     return new Response('Falta configurar GROQ_API_KEY en el servidor.', { status: 503 });
   }
+
+  const retryAfter = checkRateLimit(getVisitorKey(request));
+  if (retryAfter) return tooManyRequests(retryAfter);
 
   return streamAnswer({ ...buildPrompt(body.data), abortSignal: request.signal });
 }
